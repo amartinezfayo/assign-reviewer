@@ -60,6 +60,13 @@ test('reconcile', async (t) => {
       want: ['bob'],
     },
     {
+      name: 'a review requested after an approval does not stand the pass down',
+      pr: { assignees: ['alice'] },
+      reviews: [review('bob', 'APPROVED', 2)],
+      events: [requested('carol', 1)],
+      want: ['bob'],
+    },
+    {
       name: 'author replies while a pool member holds the ball change nothing',
       pr: { assignees: ['alice'] },
       reviews: [review('carol', 'COMMENTED', 3), review('contributor', 'COMMENTED', 1)],
