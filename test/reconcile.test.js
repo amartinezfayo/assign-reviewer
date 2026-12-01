@@ -12,6 +12,8 @@ const at = (hoursAgo) => new Date(nowMs - hoursAgo * 60 * 60 * 1000).toISOString
 const review = (login, state, hoursAgo, commit_id = 'head-sha') =>
   ({ user: { login }, state, submitted_at: at(hoursAgo), commit_id });
 const bot = { login: 'github-actions[bot]', type: 'Bot' };
+const requested = (login, hoursAgo) =>
+  ({ event: 'review_requested', created_at: at(hoursAgo), requested_reviewer: { login } });
 
 test('reconcile', async (t) => {
   const tests = [
@@ -46,10 +48,64 @@ test('reconcile', async (t) => {
       want: ['contributor'],
     },
     {
-      name: 'a review pending from the holder stands the pass down',
-      pr: { assignees: ['bob'], requested_reviewers: [{ login: 'bob' }] },
+      name: 'changes requested by a pool member other than the holder moves the ball to the author',
+      pr: { assignees: ['alice'] },
       reviews: [review('bob', 'CHANGES_REQUESTED', 1)],
+      want: ['contributor'],
+    },
+    {
+      name: 'an approval by a pool member other than the holder moves the ball to the approver',
+      pr: { assignees: ['alice'] },
+      reviews: [review('bob', 'APPROVED', 1)],
       want: ['bob'],
+    },
+    {
+      name: 'a review requested after an approval does not stand the pass down',
+      pr: { assignees: ['alice'] },
+      reviews: [review('bob', 'APPROVED', 2)],
+      events: [requested('carol', 1)],
+      want: ['bob'],
+    },
+    {
+      name: 'author replies while a pool member holds the ball change nothing',
+      pr: { assignees: ['alice'] },
+      reviews: [review('carol', 'COMMENTED', 3), review('contributor', 'COMMENTED', 1)],
+      want: ['alice'],
+    },
+    {
+      name: 'a review requested from the holder after the review stands the pass down',
+      pr: { assignees: ['bob'], requested_reviewers: [{ login: 'bob' }] },
+      reviews: [review('bob', 'CHANGES_REQUESTED', 2)],
+      events: [requested('bob', 1)],
+      want: ['bob'],
+    },
+    {
+      name: 'a request that predates the review does not stand the pass down',
+      pr: { assignees: ['alice'], requested_reviewers: [{ login: 'alice' }, { login: 'carol' }] },
+      reviews: [review('bob', 'CHANGES_REQUESTED', 1)],
+      events: [requested('alice', 5), requested('bob', 5), requested('carol', 5)],
+      want: ['contributor'],
+    },
+    {
+      name: 'a review requested from another pool member after the review stands the pass down',
+      pr: { assignees: ['alice'], requested_reviewers: [{ login: 'alice' }, { login: 'carol' }] },
+      reviews: [review('bob', 'CHANGES_REQUESTED', 2)],
+      events: [requested('alice', 5), requested('carol', 1)],
+      want: ['alice'],
+    },
+    {
+      name: 'a request after the review that is no longer pending stands the pass down',
+      pr: { assignees: ['alice'] },
+      reviews: [review('bob', 'CHANGES_REQUESTED', 2)],
+      events: [requested('alice', 1)],
+      want: ['alice'],
+    },
+    {
+      name: 'a review requested from an outsider after the review does not stand the pass down',
+      pr: { assignees: ['alice'] },
+      reviews: [review('bob', 'CHANGES_REQUESTED', 2)],
+      events: [requested('outsider', 1)],
+      want: ['contributor'],
     },
     {
       name: 'a manual assignee change after the review is respected',
