@@ -71,6 +71,50 @@ The workflows only take effect once they are on the default branch, because
 run the default branch's copy. A pull request that adds them does not
 exercise them.
 
+A public repository also needs an Actions policy that allows the
+`pull_request_target` event for the assign workflow. GitHub blocks that
+event by default in public repositories that have no event policy of their
+own. The assign workflow then fails at startup, so a pull request gets no
+assignee when it opens, and pushes and review requests stop moving the
+ball. Comments, reviews and the reconcile pass do not depend on that event
+and keep working. Private and internal repositories are not affected.
+
+Create the policy under Settings, Actions, Policies, or through the API.
+It targets the assign workflow and lists the events that may run it. The
+assign workflow also runs on `issue_comment`, so both events have to be
+listed.
+
+```json
+{
+  "name": "Allow pull_request_target for assign-reviewer",
+  "enforcement": "active",
+  "conditions": {
+    "workflow_path": {
+      "include": [".github/workflows/assign_reviewer.yaml"],
+      "exclude": []
+    }
+  },
+  "rules": [
+    {
+      "type": "restrict_action_events",
+      "parameters": {
+        "allowed_events": ["pull_request_target", "issue_comment"]
+      }
+    }
+  ]
+}
+```
+
+```sh
+gh api -X POST -H "X-GitHub-Api-Version: 2026-03-10" \
+  repos/OWNER/REPO/actions/policies --input policy.json
+```
+
+An organization can create one policy for all its repositories instead.
+Allowing the event for this workflow is safe for the reasons given under
+Security model, since the job checks out nothing and runs no pull request
+code.
+
 Two details have to stay in sync inside each repository. The apply workflow
 names the capture workflow in its `workflow_run` filter, so that filter and
 the capture workflow's `name` must match. The reconcile job is guarded by a
