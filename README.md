@@ -46,8 +46,8 @@ a first-time contributor's pull request, is not created while the pull
 request has a merge conflict, and can fail or be cancelled. The reconcile
 action looks at recently reviewed pull requests and reapplies the move of
 the latest review when it was lost. It stands down when a push, a review
-requested from the assignee after that review, or any later assignee change
-shows that somebody already decided the court.
+requested from a pool member after that review, or any later assignee
+change shows that somebody already decided the court.
 
 ## Opting in
 

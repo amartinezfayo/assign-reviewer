@@ -80,17 +80,24 @@ test('reconcile', async (t) => {
       want: ['contributor'],
     },
     {
-      name: 'a request for somebody else after the review does not stand the pass down',
+      name: 'a review requested from another pool member after the review stands the pass down',
       pr: { assignees: ['alice'], requested_reviewers: [{ login: 'alice' }, { login: 'carol' }] },
       reviews: [review('bob', 'CHANGES_REQUESTED', 2)],
       events: [requested('alice', 5), requested('carol', 1)],
-      want: ['contributor'],
+      want: ['alice'],
     },
     {
-      name: 'a request after the review that is no longer pending does not stand the pass down',
+      name: 'a request after the review that is no longer pending stands the pass down',
       pr: { assignees: ['alice'] },
       reviews: [review('bob', 'CHANGES_REQUESTED', 2)],
       events: [requested('alice', 1)],
+      want: ['alice'],
+    },
+    {
+      name: 'a review requested from an outsider after the review does not stand the pass down',
+      pr: { assignees: ['alice'] },
+      reviews: [review('bob', 'CHANGES_REQUESTED', 2)],
+      events: [requested('outsider', 1)],
       want: ['contributor'],
     },
     {
