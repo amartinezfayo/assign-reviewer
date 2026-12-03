@@ -76,8 +76,10 @@ A public repository also needs an Actions policy that allows the
 event by default in public repositories that have no event policy of their
 own. The assign workflow then fails at startup, so a pull request gets no
 assignee when it opens, and pushes and review requests stop moving the
-ball. Comments, reviews and the reconcile pass do not depend on that event
-and keep working. Private and internal repositories are not affected.
+ball. The failed run does not name the policy. It only reports "This run
+likely failed because of a workflow file issue". Comments, reviews and the
+reconcile pass do not depend on that event and keep working. Private and
+internal repositories are not affected.
 
 Create the policy under Settings, Actions, Policies, or through the API.
 It targets the assign workflow and lists the events that may run it. The
