@@ -75,11 +75,12 @@ A public repository also needs an Actions policy that allows the
 `pull_request_target` event for the assign workflow. GitHub blocks that
 event by default in public repositories that have no event policy of their
 own. The assign workflow then fails at startup, so a pull request gets no
-assignee when it opens, and pushes and review requests stop moving the
-ball. The failed run does not name the policy. It only reports "This run
-likely failed because of a workflow file issue". Comments, reviews and the
-reconcile pass do not depend on that event and keep working. Private and
-internal repositories are not affected.
+assignee when it opens or leaves draft, and pushes and review requests
+stop moving the ball. The run's summary only reports "This run likely
+failed because of a workflow file issue". The annotation on the run page
+is what names the restriction. Comments, reviews and the reconcile pass do
+not depend on that event and keep working. Private and internal
+repositories are not affected.
 
 Create the policy under Settings, Actions, Policies, or through the API.
 It targets the assign workflow and lists the events that may run it. The
@@ -88,7 +89,7 @@ listed.
 
 ```json
 {
-  "name": "Allow pull_request_target for assign-reviewer",
+  "name": "Allow assign-reviewer events",
   "enforcement": "active",
   "conditions": {
     "workflow_path": {
@@ -112,15 +113,22 @@ gh api -X POST -H "X-GitHub-Api-Version: 2026-03-10" \
   repos/OWNER/REPO/actions/policies --input policy.json
 ```
 
+The policy does more than its workflow path suggests. Once a repository
+has an event policy, GitHub no longer applies the default block there, and
+the path only says which workflow the listed events are enforced on. Every
+other `pull_request_target` workflow in the repository runs again as well,
+so review those before creating the policy.
+
 An organization can create one policy for all its repositories instead.
 Allowing the event for this workflow is safe for the reasons given under
-Security model, since the job checks out nothing and runs no pull request
-code.
+Security model, since the job runs no pull request code.
 
-Two details have to stay in sync inside each repository. The apply workflow
-names the capture workflow in its `workflow_run` filter, so that filter and
-the capture workflow's `name` must match. The reconcile job is guarded by a
-`github.repository` check so the schedule does nothing in forks.
+Three details have to stay in sync inside each repository. The apply
+workflow names the capture workflow in its `workflow_run` filter, so that
+filter and the capture workflow's `name` must match. The policy names the
+assign workflow by its path, so it stops applying when that file is
+renamed. The reconcile job is guarded by a `github.repository` check so
+the schedule does nothing in forks.
 
 The pool is separate from CODEOWNERS on purpose. It can be adjusted for
 availability, such as leave or inactivity, without touching ownership. The
