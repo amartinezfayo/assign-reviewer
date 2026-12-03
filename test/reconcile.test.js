@@ -96,6 +96,33 @@ test('reconcile', async (t) => {
       want: ['alice'],
     },
     {
+      name: 'the reviewer requested again after the replies gets the ball',
+      pr: { assignees: ['alice'] },
+      reviews: [review('carol', 'CHANGES_REQUESTED', 3), review('contributor', 'COMMENTED', 2)],
+      events: [requested('carol', 1)],
+      want: ['carol'],
+    },
+    {
+      name: 'a review requested after the first of several replies does not stand the pass down',
+      pr: { assignees: ['alice'] },
+      reviews: [
+        review('carol', 'CHANGES_REQUESTED', 5), review('contributor', 'COMMENTED', 4),
+        review('contributor', 'COMMENTED', 1),
+      ],
+      events: [requested('bob', 3)],
+      want: ['carol'],
+    },
+    {
+      name: 'a review requested before the first of several replies stands the pass down',
+      pr: { assignees: ['alice'] },
+      reviews: [
+        review('carol', 'CHANGES_REQUESTED', 5), review('contributor', 'COMMENTED', 3),
+        review('contributor', 'COMMENTED', 1),
+      ],
+      events: [requested('bob', 4)],
+      want: ['alice'],
+    },
+    {
       name: 'a review requested between an approval and the replies does not stand the pass down',
       pr: { assignees: ['alice'] },
       reviews: [review('bob', 'APPROVED', 3), review('contributor', 'COMMENTED', 1)],
