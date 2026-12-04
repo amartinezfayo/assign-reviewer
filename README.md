@@ -126,9 +126,9 @@ Security model, since the job runs no pull request code.
 Three details have to stay in sync inside each repository. The apply
 workflow names the capture workflow in its `workflow_run` filter, so that
 filter and the capture workflow's `name` must match. The policy names the
-assign workflow by its path, so it stops applying when that file is
-renamed. The reconcile job is guarded by a `github.repository` check so
-the schedule does nothing in forks.
+assign workflow by its path, so its event list no longer covers that
+workflow when the file is renamed. The reconcile job is guarded by a
+`github.repository` check so the schedule does nothing in forks.
 
 The pool is separate from CODEOWNERS on purpose. It can be adjusted for
 availability, such as leave or inactivity, without touching ownership. The
